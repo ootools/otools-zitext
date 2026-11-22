@@ -52,5 +52,6 @@
     { "ext": "toml", "desc": "TOML 配置", "mime": "text/plain" },
     { "ext": "ini", "desc": "INI 配置", "mime": "text/plain" },
     { "ext": "sh", "desc": "Shell 脚本", "mime": "text/x-shellscript" }
-  ]
+  ],
+  "openSourceUrl": "https://github.com/ootools/otools-zitext"
 }
