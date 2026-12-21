@@ -1,6 +1,6 @@
 {
   "name": "otools-zitext",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "ZITEXT Editor as an OTools standalone plugin: the full Monaco editor UI, backed by the OTools host filesystem API instead of a Tauri Rust backend.",
@@ -24,6 +24,8 @@
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
+    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
     "dompurify": "^3.4.17",
     "github-markdown-css": "^5.9.0",
     "jsonc-parser": "^3.3.1",
