@@ -22,7 +22,7 @@ import { errorService, withoutErrorCodes } from '../services/ErrorService';
 import { openFolderDialog, readTreeLevel, findFilesByName } from '../utils/fileTree';
 import { FolderIconNamed } from '../utils/fileIcons';
 import { SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH } from '../constants';
-import { normalizeRoots, readWorkspaceRoots, rootLabel, writeWorkspaceRoots } from '../utils/workspaceRoots';
+import { isPathInRoot, normalizeRootPath, normalizeRoots, readWorkspaceRoots, rootLabel, writeWorkspaceRoots } from '../utils/workspaceRoots';
 
 interface FileExplorerProps {
     /** 主根（来自设置里的 openedFolder）。 */
@@ -144,14 +144,15 @@ export const FileExplorer = memo(function FileExplorer({
     // prop going back to null means the user closed the folder.
     useEffect(() => {
         if (!restored) return;
+        const normalized = folderPath ? normalizeRootPath(folderPath) : null;
         const previous = lastProp.current;
-        lastProp.current = folderPath;
-        if (!folderPath) {
+        lastProp.current = normalized;
+        if (!normalized) {
             if (previous) setRoots([]);
             return;
         }
-        if (previous === folderPath) return;
-        setRoots(current => (current.includes(folderPath) ? current : [...current, folderPath]));
+        if (previous === normalized) return;
+        setRoots(current => (current.includes(normalized) ? current : [...current, normalized]));
     }, [folderPath, restored]);
 
     useEffect(() => {
@@ -209,7 +210,7 @@ export const FileExplorer = memo(function FileExplorer({
     const removeRoot = useCallback((path: string) => {
         const remaining = rootsRef.current.filter(item => item !== path);
         setRoots(remaining);
-        if (path !== folderPath) return;
+        if (path !== normalizeRootPath(folderPath ?? '')) return;
         // The primary root is gone: let the settings follow a survivor so the
         // next launch does not resurrect it.
         if (remaining.length) onFolderOpen(remaining[0]);
@@ -222,8 +223,7 @@ export const FileExplorer = memo(function FileExplorer({
 
     const handleNodeExpand = useCallback(async (node: FileNode) => {
         if (!node.isDirectory) return;
-        const root = rootsRef.current.find(item => node.path === item || node.path.startsWith(`${item}/`)
-            || node.path.startsWith(`${item}\\`));
+        const root = rootsRef.current.find(item => isPathInRoot(item, node.path));
         if (!root) return;
         const generation = generations.current.get(root);
         try {

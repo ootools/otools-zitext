@@ -11,14 +11,39 @@ import { kvGet, kvSet } from '../../shim/util';
 
 const KEY = 'workspace-roots';
 
+/**
+ * 根目录路径统一成文件树用的形式：正斜杠、去掉末尾斜杠（盘符根保留 `C:/`）。
+ *
+ * 宿主在 Windows 上返回的文件夹路径是反斜杠形式，而 `buildFileTree` 会把树节点
+ * 路径统一成 `normalizeTreePath` 的正斜杠形式。两者不归一化的话，侧栏按根路径
+ * 前缀匹配节点就会全部失配（表现为「根目录能列出，点子文件夹展开不了」）。
+ */
+export function normalizeRootPath(raw: string): string {
+    const path = String(raw ?? '').trim().replace(/\\/g, '/');
+    if (!path) return '';
+    const stripped = path.replace(/\/+$/, '');
+    if (!stripped) return '/';
+    if (/^[A-Za-z]:$/.test(stripped)) return `${stripped}/`;
+    return stripped;
+}
+
+/** 判断 `nodePath` 是否位于 `root` 之内（根自身也算）。Windows 盘符路径忽略大小写。 */
+export function isPathInRoot(root: string, nodePath: string): boolean {
+    const base = normalizeRootPath(root);
+    const target = normalizeRootPath(nodePath);
+    if (!base || !target) return false;
+    const fold = (value: string) => (/^[A-Za-z]:\//.test(value) ? value.toLowerCase() : value);
+    const a = fold(base);
+    const b = fold(target);
+    return b === a || b.startsWith(a.endsWith('/') ? a : `${a}/`);
+}
+
 /** 根目录路径去重并按原顺序保留。 */
 export function normalizeRoots(paths: readonly string[]): string[] {
     const seen = new Set<string>();
     const out: string[] = [];
     for (const raw of paths) {
-        const path = String(raw ?? '').trim();
-        if (!path) continue;
-        const identity = path.replace(/[\\/]+$/, '');
+        const identity = normalizeRootPath(raw);
         if (!identity || seen.has(identity)) continue;
         seen.add(identity);
         out.push(identity);
